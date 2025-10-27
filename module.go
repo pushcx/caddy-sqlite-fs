@@ -3,6 +3,7 @@ package sqlitefs
 import (
 	"bytes"
 	"database/sql"
+	"errors"
 	"io/fs"
 	"path"
 	"time"
@@ -32,7 +33,7 @@ func (SQLiteFS) CaddyModule() caddy.ModuleInfo {
 	}
 }
 
-// Idempotently open database, swallowing failures.
+// OpenDB idempotently open database, swallowing failures.
 func (s *SQLiteFS) OpenDB() {
 	if s.db != nil {
 		return
@@ -60,7 +61,7 @@ func (s SQLiteFS) Cleanup() error {
 	return nil
 }
 
-// stub since Open() handles errors by returning fs.ErrNotExist
+// Validate stub since Open() handles errors by returning fs.ErrNotExist
 func (s *SQLiteFS) Validate() error {
 	return nil
 }
@@ -79,7 +80,7 @@ func (s SQLiteFS) Open(name string) (fs.File, error) {
 	var mode *int32
 	err := row.Scan(&content, &modified, &mode)
 	if err != nil {
-		if err != sql.ErrNoRows {
+		if !errors.Is(err, sql.ErrNoRows) {
 			// database error, invalidate it for next hit
 			s.db = nil
 		}
